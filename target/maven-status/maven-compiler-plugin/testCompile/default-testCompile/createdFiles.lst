@@ -1,0 +1,6 @@
+com\carwash\controller\ClientControllerTest.class
+com\carwash\controller\ServiceOrderControllerTest.class
+com\carwash\controller\PaymentControllerTest.class
+com\carwash\controller\ServiceCatalogControllerTest.class
+com\carwash\CarwashApplicationTests.class
+com\carwash\controller\VehicleControllerTest.class
