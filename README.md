@@ -1,160 +1,114 @@
-# Car Wash Management API
+# API REST - Sistema de Gestión para Centro de Lavado de Vehículos
 
-REST API for vehicle wash center management — built with Java 21, Spring Boot 3, Maven.
+API REST para la gestión de un centro de lavado de vehículos, desarrollada con Java 21, Spring Boot 3 y Maven.
 
-## Setup & Run
+## Cómo ejecutar el proyecto
 
-**Prerequisites:** Java 21, Maven 3.9+
+**Requisitos previos:** Java 21, Maven 3.9+
 
 ```bash
-# Clone and enter the project
+# Clonar el repositorio y entrar a la carpeta
 cd LavadoVehiculos
 
-# Run with H2 (dev profile — default)
+# Ejecutar en modo desarrollo con H2 (perfil por defecto)
 mvn spring-boot:run
 
-# Run with PostgreSQL (prod profile)
+# Ejecutar con PostgreSQL (perfil de producción)
 mvn spring-boot:run -Dspring-boot.run.profiles=prod
 
-# Build (skip tests)
+# Compilar sin ejecutar pruebas
 mvn clean package -DskipTests
 
-# Run all tests
+# Ejecutar todas las pruebas
 mvn test
 ```
 
 - Swagger UI: http://localhost:8080/swagger-ui.html
-- H2 console (dev): http://localhost:8080/h2-console  
-  JDBC URL: `jdbc:h2:mem:carwashdb`, User: `sa`, Password: *(empty)*
+- Consola H2 (desarrollo): http://localhost:8080/h2-console
+  - JDBC URL: `jdbc:h2:mem:carwashdb` | Usuario: `sa` | Contraseña: *(vacía)*
 
-### PostgreSQL configuration (prod profile)
+### Configuración PostgreSQL (perfil prod)
 
-Set the following environment variables before running:
+Se deben definir las siguientes variables de entorno antes de ejecutar:
 
-| Variable | Default | Description |
+| Variable | Valor por defecto | Descripción |
 |---|---|---|
-| `DB_HOST` | localhost | Database host |
-| `DB_PORT` | 5432 | Database port |
-| `DB_NAME` | carwashdb | Database name |
-| `DB_USER` | carwash | Database user |
-| `DB_PASSWORD` | carwash | Database password |
+| `DB_HOST` | localhost | Host de la base de datos |
+| `DB_PORT` | 5432 | Puerto de la base de datos |
+| `DB_NAME` | carwashdb | Nombre de la base de datos |
+| `DB_USER` | carwash | Usuario |
+| `DB_PASSWORD` | carwash | Contraseña |
 
 ---
 
-## Entity Diagram (ASCII)
+## Endpoints de la API
 
-```
-┌─────────────┐       ┌─────────────┐       ┌──────────────────┐
-│   Client    │1────<*│   Vehicle   │1────<*│  ServiceOrder    │
-│─────────────│       │─────────────│       │──────────────────│
-│ id          │       │ id          │       │ id               │
-│ fullName    │       │ licensePlate│       │ vehicle_id (FK)  │
-│ email       │       │ brand       │       │ status           │
-│ phone       │       │ model       │       │ createdAt        │
-│ createdAt   │       │ year        │       │ updatedAt        │
-│ active      │       │ vehicleType │       │ notes            │
-└─────────────┘       │ client_id   │       └──────────────────┘
-                      └─────────────┘              │1
-                                                   │
-                               ┌───────────────────┼──────────────┐
-                               │*                                 │*
-                    ┌──────────────────┐        ┌──────────────────┐
-                    │   OrderItem      │        │    Payment       │
-                    │──────────────────│        │──────────────────│
-                    │ id               │        │ id               │
-                    │ serviceOrder_id  │        │ serviceOrder_id  │
-                    │ serviceCatalog_id│        │ amount           │
-                    │ quantity         │        │ paymentMethod    │
-                    │ unitPrice        │        │ paidAt           │
-                    │ discount         │        │ reference        │
-                    │ subtotal*        │        └──────────────────┘
-                    └──────────────────┘
-                           │*
-                           │
-                    ┌──────────────────┐
-                    │  ServiceCatalog  │
-                    │──────────────────│
-                    │ id               │
-                    │ name             │
-                    │ description      │
-                    │ serviceType      │
-                    │ basePrice        │
-                    │ active           │
-                    └──────────────────┘
+### Clientes `/api/v1/clients`
 
-* subtotal = unitPrice × quantity − discount (computed, not stored)
-```
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/` | Crear cliente |
+| GET | `/` | Listar clientes activos (paginado) |
+| GET | `/{id}` | Obtener cliente con sus vehículos |
+| PUT | `/{id}` | Actualizar cliente |
+| DELETE | `/{id}` | Eliminación lógica del cliente |
+
+### Vehículos `/api/v1/vehicles`
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/` | Registrar vehículo |
+| GET | `/` | Listar todos los vehículos |
+| GET | `/{id}` | Obtener vehículo por ID |
+| GET | `/client/{clientId}` | Vehículos de un cliente |
+
+### Catálogo de servicios `/api/v1/services`
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/` | Crear servicio |
+| GET | `/` | Listar servicios activos |
+| PUT | `/{id}` | Actualizar servicio |
+| PATCH | `/{id}/toggle` | Activar o desactivar servicio |
+
+### Órdenes `/api/v1/orders`
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/` | Crear orden |
+| GET | `/` | Listar órdenes (`?status=&vehicleId=`) |
+| GET | `/{id}` | Detalle completo de la orden |
+| PATCH | `/{id}/status` | Avanzar estado de la orden |
+| POST | `/{id}/items` | Agregar ítem a la orden |
+| DELETE | `/{id}/items/{itemId}` | Eliminar ítem de la orden |
+| POST | `/{id}/cancel` | Cancelar orden |
+
+### Pagos `/api/v1/payments`
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/order/{orderId}` | Registrar pago |
+| GET | `/order/{orderId}` | Listar pagos de una orden |
 
 ---
 
-## API Endpoints
+## Decisiones de diseño
 
-### Clients `/api/v1/clients`
+### Por qué `OrderItem` guarda `unitPrice` en lugar de leerlo del catálogo
 
-| Method | Path | Description |
-|---|---|---|
-| POST | `/` | Create client |
-| GET | `/` | List active clients (paginated) |
-| GET | `/{id}` | Get client with vehicles |
-| PUT | `/{id}` | Update client |
-| DELETE | `/{id}` | Soft-delete client |
+`ServiceCatalog.basePrice` refleja el precio actual del servicio. Al crear una orden, el ítem guarda el precio vigente en ese momento como `unitPrice`. Esto funciona como una **instantánea del precio**: si el catálogo se actualiza después, las órdenes anteriores conservan el valor correcto. Sin esto, recalcular el total de una orden antigua con precios nuevos daría resultados incorrectos.
 
-### Vehicles `/api/v1/vehicles`
+### Por qué las transiciones de estado se validan en la capa de servicio
 
-| Method | Path | Description |
-|---|---|---|
-| POST | `/` | Register vehicle |
-| GET | `/` | List all vehicles |
-| GET | `/{id}` | Get vehicle |
-| GET | `/client/{clientId}` | Vehicles by client |
+El flujo válido es `REGISTRADA → EN_PROCESO → FINALIZADA → ENTREGADA`, con `CANCELADA` disponible desde `REGISTRADA` o `EN_PROCESO`. Esta es una **regla de negocio**, no una restricción de base de datos. Ponerla en el servicio permite:
 
-### Service Catalog `/api/v1/services`
+1. Probarla con pruebas de lógica de negocio reales.
+2. Devolver mensajes de error claros (`InvalidStatusTransitionException` → HTTP 422).
+3. Modificarla fácilmente si el negocio agrega nuevos estados, sin tocar el esquema de la base de datos.
 
-| Method | Path | Description |
-|---|---|---|
-| POST | `/` | Create service |
-| GET | `/` | List active services |
-| PUT | `/{id}` | Update service |
-| PATCH | `/{id}/toggle` | Enable/disable service |
+### Preparado para crecer — patrón Strategy en el cálculo de precios
 
-### Orders `/api/v1/orders`
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/` | Create order |
-| GET | `/` | List orders (`?status=&vehicleId=`) |
-| GET | `/{id}` | Full order detail |
-| PATCH | `/{id}/status` | Advance status |
-| POST | `/{id}/items` | Add item |
-| DELETE | `/{id}/items/{itemId}` | Remove item |
-| POST | `/{id}/cancel` | Cancel order |
-
-### Payments `/api/v1/payments`
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/order/{orderId}` | Register payment |
-| GET | `/order/{orderId}` | List payments for order |
-
----
-
-## Design Decisions
-
-### Why `OrderItem` stores `unitPrice` instead of reading it from `ServiceCatalog`
-
-`ServiceCatalog.basePrice` is the **current** catalog price. When an order is created, the item records the price at that moment as `unitPrice`. This is a **price snapshot** — if the catalog price is updated later, historical orders remain accurate. Without this, recalculating order totals after a price change would produce wrong results.
-
-### Why status transitions are validated in the service layer
-
-The valid flow (`REGISTERED → IN_PROCESS → FINISHED → DELIVERED`, with `CANCELLED` allowed from `REGISTERED` or `IN_PROCESS`) is a **business rule**, not a database constraint. Putting it in the service layer means:
-
-1. It is tested with real business-logic tests, not just constraint violations.
-2. It produces a meaningful error message (`InvalidStatusTransitionException` → 422).
-3. It can evolve independently of the schema (e.g., adding an `ON_HOLD` state doesn't require a migration).
-
-### Prepared for future promotions / surcharges (Strategy pattern hint)
-
-`OrderItem.discount` already supports per-item discounts. The natural next step is to introduce a `PricingStrategy` interface:
+`OrderItem.discount` ya permite descuentos por ítem. El siguiente paso natural es definir una interfaz `PricingStrategy`:
 
 ```java
 interface PricingStrategy {
@@ -162,20 +116,19 @@ interface PricingStrategy {
 }
 ```
 
-`ServiceOrder.getTotal()` currently reduces over `item.getSubtotal()`. Injecting strategies there (percentage discounts, bundle pricing, loyalty surcharges) requires no structural change — only adding implementations and wiring them at order-creation time.
+`ServiceOrder.getTotal()` actualmente suma los subtotales de los ítems. Inyectar estrategias ahí (descuentos por porcentaje, precios por paquete, recargos por fidelidad) no requiere cambios estructurales, solo nuevas implementaciones y configurarlas al momento de crear la orden.
 
-### Why soft delete on `Client` instead of hard delete
+### Por qué se usa eliminación lógica en `Client` en lugar de borrado físico
 
-Deleting a client row would cascade (or violate FK constraints) to their `Vehicle`s, and transitively to all `ServiceOrder`s, `OrderItem`s, and `Payment`s — destroying financial history. Soft delete (`active = false`) keeps all historical data intact for reporting while hiding the client from active queries.
+Eliminar un cliente de la base de datos arrastraría (o rompería por restricciones FK) sus `Vehicle`s, y transitivamente todas sus `ServiceOrder`s, `OrderItem`s y `Payment`s, destruyendo el historial financiero. Con `active = false` se conservan todos los datos históricos para reportes, mientras el cliente deja de aparecer en las consultas activas.
 
 ---
 
-## Seed Data (`data.sql`)
+## Datos de prueba (`data.sql`)
 
-Loaded automatically on H2 startup:
+Se cargan automáticamente al iniciar con H2:
 
-- **3 clients** — Carlos Ramírez, María González, Luis Pérez
-- **6 vehicles** — 2 CAR (client 1), 1 MOTORCYCLE + 1 TRUCK (client 2), 1 VAN + 1 CAR (client 3)
-- **5 catalog services** — Basic Wash, Full Wash, Interior Cleaning, Engine Degreasing, Premium Polish
-- **2 orders** — Order 1 (FINISHED, 2 items, 2 payments totalling 110 000 COP); Order 2 (REGISTERED, 1 item)
-"# LavadoVehiculos" 
+- **3 clientes** — Carlos Ramírez, María González, Luis Pérez
+- **6 vehículos** — 2 autos (cliente 1), 1 moto + 1 camión (cliente 2), 1 camioneta + 1 auto (cliente 3)
+- **5 servicios en catálogo** — Lavado básico, Lavado completo, Limpieza interior, Desengrase de motor, Pulido premium
+- **2 órdenes** — Orden 1 (FINALIZADA, 2 ítems, 2 pagos por 110 000 COP en total); Orden 2 (REGISTRADA, 1 ítem)
